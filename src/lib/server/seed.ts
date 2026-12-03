@@ -167,6 +167,18 @@ async function writePlaceholderImage(storagePath: string) {
   await fs.writeFile(target, PLACEHOLDER_PNG);
 }
 
+// Images are only placeholders; a read-only disk must not fail the seeding.
+async function writePlaceholderImages(storagePaths: string[]) {
+  for (const p of storagePaths) {
+    try {
+      await writePlaceholderImage(p);
+    } catch (err) {
+      console.warn(`[seed] could not write placeholder image ${p}:`, (err as Error).message);
+      return;
+    }
+  }
+}
+
 async function insertComplaintRecords(
   spec: SeedComplaint,
   uidByEmail: Record<string, string>,
@@ -264,9 +276,7 @@ export async function seedAll() {
   for (const spec of SEED_COMPLAINTS) {
     imagePaths.push(...(await insertComplaintRecords(spec, uidByEmail, citizenId, now)));
   }
-  for (const p of imagePaths) {
-    await writePlaceholderImage(p);
-  }
+  await writePlaceholderImages(imagePaths);
 
   console.log(
     `Seeded ${DEPARTMENTS.length} departments, ${SEED_USERS.length} accounts, and ${SEED_COMPLAINTS.length} sample complaints.`
@@ -291,7 +301,7 @@ async function restoreSeedImages() {
     try {
       await fs.access(resolveUploadPath(p));
     } catch {
-      await writePlaceholderImage(p);
+      await writePlaceholderImages([p]);
       restored += 1;
     }
   }
