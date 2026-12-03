@@ -2,7 +2,7 @@
 
 Public complaint and work tracking for city issues. A citizen reports a problem (pothole, garbage, blocked drain, water leak), the system routes it to the right department, a coordinator assigns a field worker, the worker does the job and uploads proof, and the coordinator approves it or sends it back for rework.
 
-Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **plain `.txt` data files**, **JWT auth**, and **Leaflet / OpenStreetMap** for maps.
+Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **MongoDB (Mongoose)**, **JWT auth**, and **Leaflet / OpenStreetMap** for maps.
 
 ---
 
@@ -29,8 +29,8 @@ Requires Node.js 20+.
 
 ```bash
 npm install
-cp .env.example .env.local     # then set JWT_SECRET (see below)
-npm run seed                   # write the demo data files into ./data
+cp .env.example .env.local     # then set JWT_SECRET and MONGODB_URI (see below)
+npm run seed                   # load the demo data into MongoDB
 npm run dev                    # http://localhost:3000
 ```
 
@@ -52,9 +52,10 @@ Set in `.env.local` (copy from `.env.example`).
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `JWT_SECRET` | none, **required** | Signs login tokens. The API refuses to start without it. Use a long random string. |
-| `DATA_DIR` | `./data` | Folder holding the `.txt` data files. Created automatically. |
+| `MONGODB_URI` | none, **required** | MongoDB connection string. Put the database name before the `?` (for example `.../civicloop?appName=Cluster0`) and URL-encode special characters in the password (`@` becomes `%40`). |
+| `MONGODB_DNS_SERVERS` | empty | Optional, for example `8.8.8.8,1.1.1.1`. Use it if your network fails with `querySrv ECONNREFUSED` when connecting to an `mongodb+srv://` cluster. |
 | `UPLOAD_DIR` | `./uploads` | Where complaint and work photos are stored on disk. |
-| `AUTO_SEED` | `true` in `.env.example` | When `true`, an **empty** data folder is seeded on the first API request. Existing data is never overwritten. |
+| `AUTO_SEED` | `true` in `.env.example` | When `true`, an **empty** database is seeded on the first API request. Existing data is never overwritten. |
 | `SEED_DEMO_PASSWORD` | `CivicLoop123!` | Password given to every demo account by `npm run seed`. |
 | `NEXT_PUBLIC_API_URL` | empty | Leave empty to call the same-origin `/api`. Set only if the API runs elsewhere. |
 
@@ -194,7 +195,7 @@ Exactly what `src/lib/server/seed.ts` writes. Each complaint also gets one timel
 #### Seeding behaviour
 
 - `npm run seed` upserts departments and accounts, then replaces the five complaints, so re-running resets the demo data.
-- With `AUTO_SEED=true`, an empty data folder is seeded on the first API request. Existing data is left alone, apart from rewriting any placeholder images missing from `UPLOAD_DIR`.
+- With `AUTO_SEED=true`, an empty database is seeded on the first API request. Existing data is left alone, apart from rewriting any placeholder images missing from `UPLOAD_DIR`.
 - All demo accounts share `SEED_DEMO_PASSWORD`, default `CivicLoop123!`.
 
 ---
@@ -264,7 +265,7 @@ DRAFT ──submit──▶ SUBMITTED ──assign──▶ ASSIGNED ──start
 | Coordinator | Complaints of own department | Assign, reject, approve, request rework, list own department's workers |
 | Worker | Complaints assigned to them | Start work, create and submit work updates with photos |
 
-Every request re-checks role, department, assignment and the account's active flag against the stored data, not just the token.
+Every request re-checks role, department, assignment and the account's active flag against the database, not just the token.
 
 ### Frontend behaviour
 
@@ -345,24 +346,22 @@ curl -s http://localhost:3000/api/complaints -H "authorization: Bearer $TOKEN"
 
 ## Data model
 
-Data lives in plain text files inside `DATA_DIR` (default `./data`). Each file holds one collection as pretty-printed JSON, so you can open and read it in any editor. Types are in `src/lib/server/store.ts`.
+Data lives in MongoDB, one collection per type, defined with Mongoose in `src/lib/server/db.ts`. Field names are camelCase and timestamps are ISO strings, so the API returns the stored objects as they are (without `_id` and `passwordHash`).
 
-| File | Contents |
+| Collection | Contents |
 | --- | --- |
-| `users.txt` | `uid`, `email` (unique), `fullName`, `passwordHash` (bcrypt), `role`, `departmentId`, `isActive`, `createdAt` |
-| `departments.txt` | `code`, `name`, `isActive` |
-| `complaints.txt` | id, citizen, title, description, category, department, status, `location` (latitude, longitude, address description), original image paths, assigned worker / by / at, worker instructions, latest work update id, created / submitted / updated / resolved timestamps |
-| `work_updates.txt` | keyed by `(complaintId, workUpdateId)`; worker, description, status (`DRAFT`, `SUBMITTED`, `APPROVED`, `REWORK_REQUESTED`), image paths, review fields |
-| `events.txt` | `eventId`, complaint, type, actor id and role, message, time. Types: `COMPLAINT_SUBMITTED`, `COMPLAINT_REJECTED`, `WORKER_ASSIGNED`, `WORK_STARTED`, `WORK_UPDATE_SUBMITTED`, `WORK_APPROVED`, `REWORK_REQUESTED`, `REWORK_STARTED` |
+| `users` | `uid`, `email` (unique), `fullName`, `passwordHash` (bcrypt), `role`, `departmentId`, `isActive`, `createdAt` |
+| `departments` | `code` (unique), `name`, `isActive` |
+| `complaints` | `complaintId` (unique), citizen, title, description, category, department, status, `location` (latitude, longitude, address description), original image paths, assigned worker / by / at, worker instructions, latest work update id, created / submitted / updated / resolved timestamps |
+| `work_updates` | unique on `(complaintId, workUpdateId)`; worker, description, status (`DRAFT`, `SUBMITTED`, `APPROVED`, `REWORK_REQUESTED`), image paths, review fields |
+| `events` | unique on `(complaintId, eventId)`; type, actor id and role, message, time. Types: `COMPLAINT_SUBMITTED`, `COMPLAINT_REJECTED`, `WORKER_ASSIGNED`, `WORK_STARTED`, `WORK_UPDATE_SUBMITTED`, `WORK_APPROVED`, `REWORK_REQUESTED`, `REWORK_STARTED` |
 
-How the store works (`src/lib/server/store.ts`):
+How data access works:
 
-- All files are loaded into memory when the server first handles a request.
-- Every change rewrites the affected files (written to a temp file, then renamed).
-- `tx()` groups several changes: if any step throws, memory is restored and nothing is written.
-- The API returns the stored objects directly, so the JSON shape is the file shape (without `passwordHash`).
-
-**Do not edit the files while the server is running** and do not run two server processes on the same folder: the running server keeps its own copy in memory and would overwrite your edit. Stop the server, edit, start again. The same applies to `npm run seed`, which resets the demo data: run it before starting the server, or restart afterwards.
+- The connection is opened once per server process and reused (`connectDb()`), with a few automatic retries for transient network or DNS errors.
+- Status changes are single atomic updates that only match while the complaint is still in the expected status, so two simultaneous requests cannot both win.
+- `tx()` wraps multi-step actions (work-update submit, approve, rework, assign) in a MongoDB transaction. If any step fails, none of the writes stay. Transactions need a replica set; Atlas clusters have one.
+- `npm run seed` is idempotent: every record is an upsert, so re-running resets the demo data without duplicating it.
 
 ---
 
@@ -391,7 +390,7 @@ scripts/seed.ts   CLI for npm run seed
 test/             node:test unit tests
 ```
 
-Server code pattern: each route is `authedRoute([roles], handler)` from `src/lib/server/http.ts`. It loads the data files once per process, authenticates, checks the role, and turns thrown `AppError`s into the error envelope.
+Server code pattern: each route is `authedRoute([roles], handler)` from `src/lib/server/http.ts`. It connects to MongoDB once per process, authenticates, checks the role, and turns thrown `AppError`s into the error envelope.
 
 ---
 
@@ -409,9 +408,11 @@ Server code pattern: each route is `authedRoute([roles], handler)` from `src/lib
 
 ## Deployment notes
 
-- Data files and uploads live on the local disk. Host on something with a **persistent disk** (a VPS, Render or Fly with a volume) and point `DATA_DIR` and `UPLOAD_DIR` at it. Serverless hosts such as Vercel will lose data.
+- Data is in MongoDB, so any host works for the data. **Uploaded photos are still written to local disk** (`UPLOAD_DIR`), so for real use pick a host with a persistent disk (a VPS, Render or Fly with a volume). On serverless hosts such as Vercel the photos go to `/tmp` and disappear.
+- Set `JWT_SECRET`, `MONGODB_URI` and, for a first run, `AUTO_SEED=true` in the host's environment settings. `.env.local` is not in git.
+- In Atlas, allow your host's IP address under Network Access (or `0.0.0.0/0` for a demo).
 - Set a strong `JWT_SECRET`. Set `AUTO_SEED=false` in production unless you want demo accounts, because they all share a known password.
-- Run a single instance. The store is in-memory per process, so multiple instances would overwrite each other. This setup suits a small project, not heavy traffic.
+- Never commit `.env.local` or paste the connection string into code; it holds your database password.
 
 ---
 
@@ -420,9 +421,11 @@ Server code pattern: each route is `authedRoute([roles], handler)` from `src/lib
 | Problem | Fix |
 | --- | --- |
 | `JWT_SECRET is not set` | Copy `.env.example` to `.env.local` and set it, then restart. |
-| Login says invalid email or password on a fresh clone | The data folder is empty. Run `npm run seed`, or set `AUTO_SEED=true`. |
+| Login says invalid email or password on a fresh clone | The database is empty. Run `npm run seed`, or set `AUTO_SEED=true`. |
 | Seeded complaints show broken images | Run `npm run seed` again; it rewrites the placeholder images. |
 | Map is blank or grey | Leaflet tiles load from `tile.openstreetmap.org`; check you are online. |
 | Uploads return `already-exists` | A file already exists at that path. The client generates a new name per file, so retry from the form. |
-| Wiped everything and want it back | Stop the server, delete `data/` and `uploads/`, then `npm run seed`. |
-| My manual edit to a `.txt` file disappeared | The server held the old copy in memory and rewrote the file. Stop the server before editing. |
+| `querySrv ECONNREFUSED` on connect | Your DNS resolver refuses SRV lookups. Set `MONGODB_DNS_SERVERS=8.8.8.8,1.1.1.1`, or use Atlas's non-SRV connection string. |
+| `MongooseServerSelectionError` or timeout | Atlas Network Access does not allow your IP, or the URI is wrong (check user, password encoding, database name). |
+| `MONGODB_URI is not set` | Add it to `.env.local` (or the host's environment settings). |
+| Wiped everything and want it back | Delete the collections (or drop the database) in Atlas and `uploads/`, then `npm run seed`. |

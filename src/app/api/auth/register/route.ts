@@ -4,7 +4,7 @@ import { AppError } from "@/lib/server/errors";
 import { newId, nowIso } from "@/lib/server/helpers";
 import { ok, readJson, route } from "@/lib/server/http";
 import { normalizeEmail } from "@/lib/server/email";
-import { save, store, type ServerUser } from "@/lib/server/store";
+import { findOne, insert, UserModel, type ServerUser } from "@/lib/server/db";
 import { validateStringLength } from "@/lib/server/validation";
 
 export const runtime = "nodejs";
@@ -19,10 +19,8 @@ export const POST = route(async (req) => {
     throw new AppError("invalid-argument", "Password must be at least 8 characters long.");
   }
 
-  // Hash first: the duplicate check and insert below must stay synchronous.
   const passwordHash = await bcrypt.hash(password, 10);
-  const users = store().users;
-  if (users.some((u) => u.email === email)) {
+  if (await findOne<ServerUser>(UserModel, { email })) {
     throw new AppError("already-exists", "An account with this email address already exists.");
   }
   const uid = newId();
@@ -36,8 +34,15 @@ export const POST = route(async (req) => {
     isActive: true,
     createdAt: nowIso(),
   };
-  users.push(user);
-  save();
+  try {
+    await insert(UserModel, user);
+  } catch (err) {
+    // Unique index on email: a concurrent sign-up with the same address.
+    if ((err as { code?: number }).code === 11000) {
+      throw new AppError("already-exists", "An account with this email address already exists.");
+    }
+    throw err;
+  }
   console.log(
     `[auth] account created: ${user.email} (${user.fullName}) role=${user.role} uid=${uid}`
   );

@@ -1,4 +1,4 @@
-import { store, type ServerUser } from "./store";
+import { findOne, WorkUpdateModel, type ServerUser, type WorkUpdate } from "./db";
 import { AppError } from "./errors";
 import { loadComplaint } from "./helpers";
 
@@ -27,11 +27,11 @@ export function sniffMime(buf: Buffer): string | null {
   return null;
 }
 
-export function authorizeUpload(user: ServerUser, storagePath: string) {
+export async function authorizeUpload(user: ServerUser, storagePath: string) {
   const original = ORIGINAL_RE.exec(storagePath);
   if (original) {
     const [, complaintId, uidInPath] = original;
-    const complaint = loadComplaint(complaintId);
+    const complaint = await loadComplaint(complaintId);
     if (
       user.role !== "CITIZEN" ||
       uidInPath !== user.uid ||
@@ -46,10 +46,11 @@ export function authorizeUpload(user: ServerUser, storagePath: string) {
   const work = WORK_RE.exec(storagePath);
   if (work) {
     const [, complaintId, workUpdateId, uidInPath] = work;
-    const complaint = loadComplaint(complaintId);
-    const workUpdate = store().workUpdates.find(
-      (w) => w.complaintId === complaintId && w.workUpdateId === workUpdateId
-    );
+    const complaint = await loadComplaint(complaintId);
+    const workUpdate = await findOne<WorkUpdate>(WorkUpdateModel, {
+      complaintId,
+      workUpdateId,
+    });
     if (
       user.role !== "WORKER" ||
       uidInPath !== user.uid ||

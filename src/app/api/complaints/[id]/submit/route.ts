@@ -1,4 +1,4 @@
-import { tx } from "@/lib/server/store";
+import { tx } from "@/lib/server/db";
 import { AppError } from "@/lib/server/errors";
 import {
   addEvent,
@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 export const POST = authedRoute<{ id: string }>(["CITIZEN"], async (req, user, { id }) => {
   const body = await readJson(req);
-  const complaint = loadComplaint(id);
+  const complaint = await loadComplaint(id);
   if (complaint.citizenId !== user.uid) {
     throw new AppError("permission-denied", "You can only submit your own complaints.");
   }
@@ -24,8 +24,8 @@ export const POST = authedRoute<{ id: string }>(["CITIZEN"], async (req, user, {
     body.imagePaths,
     `complaints/${complaint.complaintId}/original/${user.uid}/`
   );
-  tx(() => {
-    transitionComplaint(
+  await tx(async () => {
+    await transitionComplaint(
       complaint.complaintId,
       ["DRAFT"],
       {
@@ -36,7 +36,7 @@ export const POST = authedRoute<{ id: string }>(["CITIZEN"], async (req, user, {
       },
       { citizenId: user.uid }
     );
-    addEvent(complaint.complaintId, "COMPLAINT_SUBMITTED", user, "Complaint submitted by citizen.");
+    await addEvent(complaint.complaintId, "COMPLAINT_SUBMITTED", user, "Complaint submitted by citizen.");
   });
   return ok({ complaintId: complaint.complaintId, status: "SUBMITTED" });
 });

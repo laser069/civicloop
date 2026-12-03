@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { AppError } from "./errors";
-import { store, type ServerUser } from "./store";
+import { findOne, UserModel, type ServerUser } from "./db";
 
 const TOKEN_TTL = "7d";
 
@@ -22,7 +22,7 @@ export function publicUser(user: ServerUser) {
 }
 
 // Resolves the bearer token to an active user.
-export function authenticate(req: Request): ServerUser {
+export async function authenticate(req: Request): Promise<ServerUser> {
   const header = req.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) {
@@ -34,7 +34,7 @@ export function authenticate(req: Request): ServerUser {
   } catch {
     throw new AppError("unauthenticated", "Your session is invalid or expired.");
   }
-  const user = store().users.find((u) => u.uid === payload.sub);
+  const user = await findOne<ServerUser>(UserModel, { uid: payload.sub });
   if (!user) {
     throw new AppError("unauthenticated", "Your session is no longer valid.");
   }

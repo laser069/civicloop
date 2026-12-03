@@ -8,7 +8,7 @@ import {
   transitionComplaint,
 } from "@/lib/server/helpers";
 import { authedRoute, ok, readJson } from "@/lib/server/http";
-import { save, store, tx } from "@/lib/server/store";
+import { findOne, tx, updateOne, WorkUpdateModel, type WorkUpdate } from "@/lib/server/db";
 import { validateUploadedImages } from "@/lib/server/validation";
 
 export const runtime = "nodejs";
@@ -17,13 +17,14 @@ export const POST = authedRoute<{ id: string; workUpdateId: string }>(
   ["WORKER"],
   async (req, user, { id, workUpdateId }) => {
     const body = await readJson(req);
-    const complaint = loadComplaint(id);
+    const complaint = await loadComplaint(id);
     requireAssignedWorker(user, complaint);
     requireStatus(complaint, "IN_PROGRESS");
 
-    const workUpdate = store().workUpdates.find(
-      (w) => w.complaintId === id && w.workUpdateId === workUpdateId
-    );
+    const workUpdate = await findOne<WorkUpdate>(WorkUpdateModel, {
+      complaintId: id,
+      workUpdateId,
+    });
     if (!workUpdate) throw new AppError("not-found", "Work update not found.");
     if (workUpdate.workerId !== user.uid) {
       throw new AppError("permission-denied", "You can only submit your own work updates.");
@@ -38,19 +39,23 @@ export const POST = authedRoute<{ id: string; workUpdateId: string }>(
     );
 
     // One transaction: if any step fails, nothing is left half-submitted.
-    tx(() => {
-      if (workUpdate.status !== "DRAFT") {
+    await tx(async () => {
+      // Atomic claim: only a still-DRAFT update can be submitted.
+      const claimed = await updateOne(
+        WorkUpdateModel,
+        { complaintId: id, workUpdateId, status: "DRAFT" },
+        { status: "SUBMITTED", imagePaths, submittedAt: nowIso() }
+      );
+      if (claimed.matchedCount === 0) {
         throw new AppError("failed-precondition", "Only draft work updates can be submitted.");
       }
-      Object.assign(workUpdate, { status: "SUBMITTED", imagePaths, submittedAt: nowIso() });
-      save();
-      transitionComplaint(
+      await transitionComplaint(
         id,
         ["IN_PROGRESS"],
         { latestWorkUpdateId: workUpdateId, status: "COMPLETION_SUBMITTED" },
         { assignedWorkerId: user.uid }
       );
-      addEvent(
+      await addEvent(
         id,
         "WORK_UPDATE_SUBMITTED",
         user,

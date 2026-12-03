@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticate, requireRoles } from "./auth";
 import { ensureReady } from "./boot";
-import type { ServerUser } from "./store";
+import type { ServerUser } from "./db";
 import { AppError } from "./errors";
 
 export const ok = (data: unknown) => NextResponse.json({ success: true, data });
@@ -50,7 +50,7 @@ export function authedRoute<P = Record<string, never>>(
   fn: (req: Request, user: ServerUser, params: P) => Promise<Response> | Response
 ) {
   return route<P>(async (req, params) => {
-    const user = authenticate(req);
+    const user = await authenticate(req);
     requireRoles(user, roles);
     return fn(req, user, params);
   });

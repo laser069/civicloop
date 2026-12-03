@@ -1,12 +1,20 @@
 import crypto from "node:crypto";
 import { AppError } from "./errors";
-import { save, store, type ServerComplaint, type ServerUser } from "./store";
+import {
+  ComplaintModel,
+  EventModel,
+  findOne,
+  insert,
+  updateOne,
+  type ServerComplaint,
+  type ServerUser,
+} from "./db";
 
 export const newId = () => crypto.randomUUID();
 export const nowIso = () => new Date().toISOString();
 
-export function loadComplaint(complaintId: string): ServerComplaint {
-  const complaint = store().complaints.find((c) => c.complaintId === complaintId);
+export async function loadComplaint(complaintId: string): Promise<ServerComplaint> {
+  const complaint = await findOne<ServerComplaint>(ComplaintModel, { complaintId });
   if (!complaint) throw new AppError("not-found", "Complaint not found.");
   return complaint;
 }
@@ -26,8 +34,8 @@ export function canReadComplaint(user: ServerUser, complaint: ServerComplaint) {
   }
 }
 
-export function loadReadableComplaint(user: ServerUser, complaintId: string) {
-  const complaint = loadComplaint(complaintId);
+export async function loadReadableComplaint(user: ServerUser, complaintId: string) {
+  const complaint = await loadComplaint(complaintId);
   if (!canReadComplaint(user, complaint)) {
     throw new AppError(
       "permission-denied",
@@ -59,8 +67,13 @@ export function requireStatus(complaint: ServerComplaint, ...statuses: string[])
 }
 
 // Appends to the activity timeline (call inside tx() with the related writes).
-export function addEvent(complaintId: string, type: string, user: ServerUser, message: string) {
-  store().events.push({
+export async function addEvent(
+  complaintId: string,
+  type: string,
+  user: ServerUser,
+  message: string
+) {
+  await insert(EventModel, {
     eventId: newId(),
     complaintId,
     type,
@@ -69,7 +82,6 @@ export function addEvent(complaintId: string, type: string, user: ServerUser, me
     message,
     createdAt: nowIso(),
   });
-  save();
 }
 
 type ComplaintChanges = Partial<
@@ -88,28 +100,24 @@ type ComplaintChanges = Partial<
   >
 >;
 
-// Guarded status transition: only applies if the complaint is currently in one
-// of `fromStatuses` and matches every `expect` field, so a stale request fails
-// instead of overwriting. Call inside tx() together with related writes.
-export function transitionComplaint(
+// Guarded status transition: one atomic update that only matches while the
+// complaint is still in one of `fromStatuses` (and matches every `expect`
+// field), so a stale or concurrent request fails instead of overwriting.
+export async function transitionComplaint(
   complaintId: string,
   fromStatuses: string[],
   set: ComplaintChanges,
   expect: Partial<Pick<ServerComplaint, "citizenId" | "assignedWorkerId">> = {}
 ) {
-  const complaint = store().complaints.find((c) => c.complaintId === complaintId);
-  const matches =
-    complaint &&
-    fromStatuses.includes(complaint.status) &&
-    Object.entries(expect).every(
-      ([key, value]) => complaint[key as keyof ServerComplaint] === value
-    );
-  if (!complaint || !matches) {
+  const result = await updateOne(
+    ComplaintModel,
+    { complaintId, status: { $in: fromStatuses }, ...expect },
+    { ...set, updatedAt: nowIso() }
+  );
+  if (result.matchedCount === 0) {
     throw new AppError(
       "failed-precondition",
       "The complaint was changed by someone else. Please refresh and try again."
     );
   }
-  Object.assign(complaint, set, { updatedAt: nowIso() });
-  save();
 }

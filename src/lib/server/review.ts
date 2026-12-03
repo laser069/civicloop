@@ -1,4 +1,11 @@
-import { save, store, tx, type ServerUser } from "./store";
+import {
+  findOne,
+  tx,
+  updateOne,
+  WorkUpdateModel,
+  type ServerUser,
+  type WorkUpdate,
+} from "./db";
 import { AppError } from "./errors";
 import {
   addEvent,
@@ -12,7 +19,7 @@ import { ok } from "./http";
 import { validateStringLength } from "./validation";
 
 // Shared by approve / rework: coordinator reviews the latest submitted work update.
-export function reviewWork(
+export async function reviewWork(
   user: ServerUser,
   complaintId: string,
   body: Record<string, unknown>,
@@ -23,35 +30,39 @@ export function reviewWork(
       ? validateStringLength(body.reason, "Reason", 10, 300)
       : null;
 
-  const complaint = loadComplaint(complaintId);
+  const complaint = await loadComplaint(complaintId);
   requireCoordinatorDepartment(user, complaint);
   requireStatus(complaint, "COMPLETION_SUBMITTED");
 
   const approved = decision === "APPROVED";
   const now = nowIso();
-  tx(() => {
-    const workUpdate = store().workUpdates.find(
-      (w) =>
-        w.complaintId === complaint.complaintId &&
-        w.workUpdateId === complaint.latestWorkUpdateId
-    );
+  await tx(async () => {
+    const workUpdate = complaint.latestWorkUpdateId
+      ? await findOne<WorkUpdate>(WorkUpdateModel, {
+          complaintId: complaint.complaintId,
+          workUpdateId: complaint.latestWorkUpdateId,
+        })
+      : null;
     if (!workUpdate || workUpdate.status !== "SUBMITTED") {
       throw new AppError("failed-precondition", "There is no submitted work update to review.");
     }
 
-    transitionComplaint(complaint.complaintId, ["COMPLETION_SUBMITTED"], {
+    await transitionComplaint(complaint.complaintId, ["COMPLETION_SUBMITTED"], {
       status: approved ? "RESOLVED" : "REWORK_REQUIRED",
       ...(approved ? { resolvedAt: now } : {}),
     });
-    Object.assign(workUpdate, {
-      status: decision,
-      reviewedAt: now,
-      reviewedBy: user.uid,
-      reviewDecision: decision,
-      reviewReason: reason ?? workUpdate.reviewReason,
-    });
-    save();
-    addEvent(
+    await updateOne(
+      WorkUpdateModel,
+      { complaintId: complaint.complaintId, workUpdateId: workUpdate.workUpdateId },
+      {
+        status: decision,
+        reviewedAt: now,
+        reviewedBy: user.uid,
+        reviewDecision: decision,
+        reviewReason: reason ?? workUpdate.reviewReason,
+      }
+    );
+    await addEvent(
       complaint.complaintId,
       approved ? "WORK_APPROVED" : "REWORK_REQUESTED",
       user,

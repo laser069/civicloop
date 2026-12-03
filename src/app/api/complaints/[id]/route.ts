@@ -4,6 +4,6 @@ import { authedRoute, ok } from "@/lib/server/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = authedRoute<{ id: string }>([], (_req, user, { id }) =>
-  ok(loadReadableComplaint(user, id))
+export const GET = authedRoute<{ id: string }>([], async (_req, user, { id }) =>
+  ok(await loadReadableComplaint(user, id))
 );

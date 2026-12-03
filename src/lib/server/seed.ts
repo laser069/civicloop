@@ -2,13 +2,19 @@ import fs from "node:fs/promises";
 import nodePath from "node:path";
 import bcrypt from "bcryptjs";
 import {
-  connectStore,
-  save,
-  store,
-  tx,
+  ComplaintModel,
+  connectDb,
+  DepartmentModel,
+  disconnectDb,
+  EventModel,
+  findMany,
+  findOne,
+  UserModel,
+  WorkUpdateModel,
   type ServerComplaint,
   type ServerUser,
-} from "./store";
+  type WorkUpdate,
+} from "./db";
 import { DEPARTMENTS } from "./constants";
 import { newId } from "./helpers";
 import { resolveUploadPath } from "./storage";
@@ -132,31 +138,26 @@ const SEED_COMPLAINTS: SeedComplaint[] = [
   },
 ];
 
-function upsertDepartments() {
-  const { departments } = store();
+async function upsertDepartments() {
   for (const dept of DEPARTMENTS) {
-    const existing = departments.find((d) => d.code === dept.code);
-    if (existing) Object.assign(existing, dept);
-    else departments.push({ ...dept });
+    await DepartmentModel.replaceOne({ code: dept.code }, dept, { upsert: true });
   }
 }
 
-function upsertUser(input: SeedUser, passwordHash: string) {
-  const { users } = store();
-  const existing = users.find((u) => u.email === input.email);
-  const fields = {
+async function upsertUser(input: SeedUser, passwordHash: string) {
+  const existing = await findOne<ServerUser>(UserModel, { email: input.email });
+  const uid = existing?.uid ?? newId();
+  const user: ServerUser = {
+    uid,
+    email: input.email,
     fullName: input.fullName,
     passwordHash,
     role: input.role as ServerUser["role"],
     departmentId: input.departmentId,
     isActive: true,
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
   };
-  if (existing) {
-    Object.assign(existing, fields);
-    return existing.uid;
-  }
-  const uid = newId();
-  users.push({ uid, email: input.email, createdAt: new Date().toISOString(), ...fields });
+  await UserModel.replaceOne({ email: input.email }, user, { upsert: true });
   return uid;
 }
 
@@ -166,13 +167,12 @@ async function writePlaceholderImage(storagePath: string) {
   await fs.writeFile(target, PLACEHOLDER_PNG);
 }
 
-function insertComplaintRecords(
+async function insertComplaintRecords(
   spec: SeedComplaint,
   uidByEmail: Record<string, string>,
   citizenId: string,
   now: string
-): string[] {
-  const state = store();
+): Promise<string[]> {
   const originalImagePath = `complaints/${spec.complaintId}/original/${citizenId}/seed-photo-1.png`;
   const assignedWorkerId = spec.assignedWorkerEmail
     ? uidByEmail[spec.assignedWorkerEmail] ?? null
@@ -184,10 +184,7 @@ function insertComplaintRecords(
   if (spec.workUpdate && assignedWorkerId && assignedBy) {
     latestWorkUpdateId = spec.workUpdate.workUpdateId;
     completionPath = `complaints/${spec.complaintId}/workUpdates/${latestWorkUpdateId}/${assignedWorkerId}/seed-completion-1.png`;
-    state.workUpdates = state.workUpdates.filter(
-      (w) => !(w.complaintId === spec.complaintId && w.workUpdateId === latestWorkUpdateId)
-    );
-    state.workUpdates.push({
+    const workUpdate: WorkUpdate = {
       workUpdateId: latestWorkUpdateId,
       complaintId: spec.complaintId,
       workerId: assignedWorkerId,
@@ -200,7 +197,12 @@ function insertComplaintRecords(
       reviewedBy: assignedBy,
       reviewDecision: spec.workUpdate.status,
       reviewReason: spec.workUpdate.reviewReason,
-    });
+    };
+    await WorkUpdateModel.replaceOne(
+      { complaintId: spec.complaintId, workUpdateId: latestWorkUpdateId },
+      workUpdate,
+      { upsert: true }
+    );
   }
 
   const complaint: ServerComplaint = {
@@ -227,44 +229,41 @@ function insertComplaintRecords(
     updatedAt: now,
     resolvedAt: spec.status === "RESOLVED" ? now : null,
   };
-  state.complaints = state.complaints.filter((c) => c.complaintId !== spec.complaintId);
-  state.complaints.push(complaint);
+  await ComplaintModel.replaceOne({ complaintId: spec.complaintId }, complaint, { upsert: true });
 
-  state.events = state.events.filter(
-    (e) => !(e.complaintId === spec.complaintId && e.eventId === "seed-event-submitted")
+  await EventModel.replaceOne(
+    { complaintId: spec.complaintId, eventId: "seed-event-submitted" },
+    {
+      eventId: "seed-event-submitted",
+      complaintId: spec.complaintId,
+      type: "COMPLAINT_SUBMITTED",
+      actorId: citizenId,
+      actorRole: "CITIZEN",
+      message: "Complaint submitted by citizen.",
+      createdAt: now,
+    },
+    { upsert: true }
   );
-  state.events.push({
-    eventId: "seed-event-submitted",
-    complaintId: spec.complaintId,
-    type: "COMPLAINT_SUBMITTED",
-    actorId: citizenId,
-    actorRole: "CITIZEN",
-    message: "Complaint submitted by citizen.",
-    createdAt: now,
-  });
 
   return [originalImagePath, completionPath].filter((p): p is string => Boolean(p));
 }
 
 // Full (re)seed: departments, demo accounts, sample complaints and images.
+// Every write is an upsert, so re-running resets the demo records safely.
 export async function seedAll() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const now = new Date().toISOString();
 
-  // Data goes in one transaction (one write); images are written afterwards.
-  const imagePaths = tx(() => {
-    upsertDepartments();
-    const uidByEmail: Record<string, string> = {};
-    for (const user of SEED_USERS) {
-      uidByEmail[user.email] = upsertUser(user, passwordHash);
-    }
-    const citizenId = uidByEmail["citizen@civicloop.local"];
-    const paths = SEED_COMPLAINTS.flatMap((spec) =>
-      insertComplaintRecords(spec, uidByEmail, citizenId, now)
-    );
-    save();
-    return paths;
-  });
+  await upsertDepartments();
+  const uidByEmail: Record<string, string> = {};
+  for (const user of SEED_USERS) {
+    uidByEmail[user.email] = await upsertUser(user, passwordHash);
+  }
+  const citizenId = uidByEmail["citizen@civicloop.local"];
+  const imagePaths: string[] = [];
+  for (const spec of SEED_COMPLAINTS) {
+    imagePaths.push(...(await insertComplaintRecords(spec, uidByEmail, citizenId, now)));
+  }
   for (const p of imagePaths) {
     await writePlaceholderImage(p);
   }
@@ -275,13 +274,16 @@ export async function seedAll() {
 }
 
 // Rewrites placeholder images missing from disk (e.g. after a deploy wiped
-// ephemeral storage) without touching any data records.
+// ephemeral storage) without touching any records.
 async function restoreSeedImages() {
-  const ids = new Set(SEED_COMPLAINTS.map((c) => c.complaintId));
-  const state = store();
+  const ids = SEED_COMPLAINTS.map((c) => c.complaintId);
+  const complaints = await findMany<ServerComplaint>(ComplaintModel, {
+    complaintId: { $in: ids },
+  });
+  const updates = await findMany<WorkUpdate>(WorkUpdateModel, { complaintId: { $in: ids } });
   const paths = [
-    ...state.complaints.filter((c) => ids.has(c.complaintId)).flatMap((c) => c.originalImagePaths),
-    ...state.workUpdates.filter((w) => ids.has(w.complaintId)).flatMap((w) => w.imagePaths),
+    ...complaints.flatMap((c) => c.originalImagePaths),
+    ...updates.flatMap((w) => w.imagePaths),
   ].filter((p) => p.includes("/seed-"));
 
   let restored = 0;
@@ -296,11 +298,11 @@ async function restoreSeedImages() {
   if (restored > 0) console.log(`Restored ${restored} missing seed image(s).`);
 }
 
-// Called on server start when AUTO_SEED=true: seeds only an empty store,
+// Called on server start when AUTO_SEED=true: seeds only an empty database,
 // so restarts never overwrite real data or reset demo complaints.
 export async function autoSeed() {
-  if (store().users.length === 0) {
-    console.log("Empty data folder detected, seeding demo data...");
+  if ((await UserModel.estimatedDocumentCount()) === 0) {
+    console.log("Empty database detected, seeding demo data...");
     await seedAll();
   } else {
     await restoreSeedImages();
@@ -309,6 +311,10 @@ export async function autoSeed() {
 
 // CLI entry (npm run seed): scripts/seed.ts calls this.
 export async function runSeedCli() {
-  connectStore(process.env.DATA_DIR || "./data");
-  await seedAll();
+  await connectDb();
+  try {
+    await seedAll();
+  } finally {
+    await disconnectDb();
+  }
 }

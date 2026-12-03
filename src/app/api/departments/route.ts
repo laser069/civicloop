@@ -1,7 +1,9 @@
+import { DepartmentModel, findMany, publicDepartment, type Department } from "@/lib/server/db";
 import { authedRoute, ok } from "@/lib/server/http";
-import { publicDepartment, store } from "@/lib/server/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = authedRoute([], () => ok(store().departments.map(publicDepartment)));
+export const GET = authedRoute([], async () =>
+  ok((await findMany<Department>(DepartmentModel, {})).map(publicDepartment))
+);

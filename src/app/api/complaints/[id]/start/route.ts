@@ -1,4 +1,4 @@
-import { tx } from "@/lib/server/store";
+import { tx } from "@/lib/server/db";
 import {
   addEvent,
   loadComplaint,
@@ -10,20 +10,20 @@ import { authedRoute, ok } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 
-export const POST = authedRoute<{ id: string }>(["WORKER"], (_req, user, { id }) => {
-  const complaint = loadComplaint(id);
+export const POST = authedRoute<{ id: string }>(["WORKER"], async (_req, user, { id }) => {
+  const complaint = await loadComplaint(id);
   requireAssignedWorker(user, complaint);
   requireStatus(complaint, "ASSIGNED", "REWORK_REQUIRED");
 
   const isRework = complaint.status === "REWORK_REQUIRED";
-  tx(() => {
-    transitionComplaint(
+  await tx(async () => {
+    await transitionComplaint(
       complaint.complaintId,
       ["ASSIGNED", "REWORK_REQUIRED"],
       { status: "IN_PROGRESS" },
       { assignedWorkerId: user.uid }
     );
-    addEvent(
+    await addEvent(
       complaint.complaintId,
       isRework ? "REWORK_STARTED" : "WORK_STARTED",
       user,

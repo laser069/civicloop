@@ -3,7 +3,7 @@ import { publicUser, signToken } from "@/lib/server/auth";
 import { normalizeEmail } from "@/lib/server/email";
 import { AppError } from "@/lib/server/errors";
 import { ok, readJson, route } from "@/lib/server/http";
-import { store } from "@/lib/server/store";
+import { findOne, UserModel, type ServerUser } from "@/lib/server/db";
 
 export const runtime = "nodejs";
 
@@ -11,7 +11,7 @@ export const POST = route(async (req) => {
   const body = await readJson(req);
   const email = normalizeEmail(body.email);
   const { password } = body;
-  const user = store().users.find((u) => u.email === email);
+  const user = await findOne<ServerUser>(UserModel, { email });
   const valid =
     user && typeof password === "string" && (await bcrypt.compare(password, user.passwordHash));
   if (!user || !valid) {

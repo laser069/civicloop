@@ -1,4 +1,4 @@
-import { tx } from "@/lib/server/store";
+import { tx } from "@/lib/server/db";
 import {
   addEvent,
   loadComplaint,
@@ -14,13 +14,13 @@ export const runtime = "nodejs";
 export const POST = authedRoute<{ id: string }>(["COORDINATOR"], async (req, user, { id }) => {
   const body = await readJson(req);
   const reason = validateStringLength(body.reason, "Reason", 10, 300);
-  const complaint = loadComplaint(id);
+  const complaint = await loadComplaint(id);
   requireCoordinatorDepartment(user, complaint);
   requireStatus(complaint, "SUBMITTED");
 
-  tx(() => {
-    transitionComplaint(complaint.complaintId, ["SUBMITTED"], { status: "REJECTED" });
-    addEvent(complaint.complaintId, "COMPLAINT_REJECTED", user, `Complaint rejected: ${reason}`);
+  await tx(async () => {
+    await transitionComplaint(complaint.complaintId, ["SUBMITTED"], { status: "REJECTED" });
+    await addEvent(complaint.complaintId, "COMPLAINT_REJECTED", user, `Complaint rejected: ${reason}`);
   });
   return ok({ complaintId: complaint.complaintId, status: "REJECTED" });
 });

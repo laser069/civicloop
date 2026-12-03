@@ -1,4 +1,4 @@
-import { store, tx } from "@/lib/server/store";
+import { findOne, tx, UserModel, type ServerUser } from "@/lib/server/db";
 import { AppError } from "@/lib/server/errors";
 import {
   addEvent,
@@ -24,11 +24,11 @@ export const POST = authedRoute<{ id: string }>(["COORDINATOR"], async (req, use
     throw new AppError("invalid-argument", "Work instructions must be a string.");
   }
 
-  const complaint = loadComplaint(id);
+  const complaint = await loadComplaint(id);
   requireCoordinatorDepartment(user, complaint);
   requireStatus(complaint, "SUBMITTED");
 
-  const worker = store().users.find((u) => u.uid === workerId);
+  const worker = await findOne<ServerUser>(UserModel, { uid: workerId });
   if (
     !worker ||
     worker.role !== "WORKER" ||
@@ -41,15 +41,15 @@ export const POST = authedRoute<{ id: string }>(["COORDINATOR"], async (req, use
     );
   }
 
-  tx(() => {
-    transitionComplaint(complaint.complaintId, ["SUBMITTED"], {
+  await tx(async () => {
+    await transitionComplaint(complaint.complaintId, ["SUBMITTED"], {
       assignedWorkerId: worker.uid,
       assignedBy: user.uid,
       assignedAt: nowIso(),
       workerInstructions,
       status: "ASSIGNED",
     });
-    addEvent(
+    await addEvent(
       complaint.complaintId,
       "WORKER_ASSIGNED",
       user,

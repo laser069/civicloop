@@ -1,7 +1,7 @@
 import { DEFAULT_PAGE_SIZE } from "@/lib/server/constants";
 import { newId, nowIso } from "@/lib/server/helpers";
 import { authedRoute, ok, readJson } from "@/lib/server/http";
-import { save, store, type ServerComplaint } from "@/lib/server/store";
+import { ComplaintModel, findMany, insert, type ServerComplaint } from "@/lib/server/db";
 import {
   validateCategory,
   validateLocation,
@@ -12,20 +12,21 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Role-scoped list: citizen = own, coordinator = own department, worker = assigned.
-export const GET = authedRoute([], (_req, user) => {
-  const visible = (c: ServerComplaint) => {
-    if (user.role === "CITIZEN") return c.citizenId === user.uid;
-    if (user.role === "COORDINATOR") {
-      return Boolean(user.departmentId) && c.departmentId === user.departmentId;
-    }
-    return c.assignedWorkerId === user.uid;
-  };
-  // Reverse first so ties on createdAt keep newest-inserted first (sort is stable).
-  const items = store()
-    .complaints.filter(visible)
-    .reverse()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, DEFAULT_PAGE_SIZE);
+export const GET = authedRoute([], async (_req, user) => {
+  let filter: Record<string, unknown>;
+  if (user.role === "CITIZEN") filter = { citizenId: user.uid };
+  else if (user.role === "COORDINATOR") {
+    if (!user.departmentId) return ok([]);
+    filter = { departmentId: user.departmentId };
+  } else filter = { assignedWorkerId: user.uid };
+
+  // _id breaks ties between complaints created in the same millisecond.
+  const items = await findMany<ServerComplaint>(
+    ComplaintModel,
+    filter,
+    { createdAt: -1, _id: -1 },
+    DEFAULT_PAGE_SIZE
+  );
   return ok(items);
 });
 
@@ -57,7 +58,6 @@ export const POST = authedRoute(["CITIZEN"], async (req, user) => {
     updatedAt: now,
     resolvedAt: null,
   };
-  store().complaints.push(complaint);
-  save();
+  await insert(ComplaintModel, complaint);
   return ok({ complaintId: complaint.complaintId });
 });
