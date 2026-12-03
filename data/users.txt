@@ -1,0 +1,102 @@
+[
+  {
+    "uid": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "email": "citizen@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Asha Citizen",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "CITIZEN",
+    "departmentId": null,
+    "isActive": true
+  },
+  {
+    "uid": "44271573-5b70-40b6-bb39-923443087fcf",
+    "email": "coordinator.roads@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Ramesh Road Coordinator",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "COORDINATOR",
+    "departmentId": "ROAD_INFRASTRUCTURE",
+    "isActive": true
+  },
+  {
+    "uid": "c780a4d9-e93e-4949-ade1-c9097688ed9f",
+    "email": "coordinator.sanitation@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Meena Sanitation Coordinator",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "COORDINATOR",
+    "departmentId": "SANITATION",
+    "isActive": true
+  },
+  {
+    "uid": "005242ac-45a3-4be2-b035-4e7932dcd5b5",
+    "email": "coordinator.drainage@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Karthik Drainage Coordinator",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "COORDINATOR",
+    "departmentId": "DRAINAGE",
+    "isActive": true
+  },
+  {
+    "uid": "4bce7382-dab4-45ff-93fa-1148d5911243",
+    "email": "coordinator.water@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Divya Water Coordinator",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "COORDINATOR",
+    "departmentId": "WATER_MANAGEMENT",
+    "isActive": true
+  },
+  {
+    "uid": "095a682d-d807-4edf-8706-5b854d203eac",
+    "email": "worker.roads1@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Vikram Road Worker",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "WORKER",
+    "departmentId": "ROAD_INFRASTRUCTURE",
+    "isActive": true
+  },
+  {
+    "uid": "170fb408-cc62-4748-aa37-726d68074300",
+    "email": "worker.roads2@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Suresh Road Worker",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "WORKER",
+    "departmentId": "ROAD_INFRASTRUCTURE",
+    "isActive": true
+  },
+  {
+    "uid": "4d30e21e-b126-4306-a720-c7f1ae7bdff3",
+    "email": "worker.sanitation1@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Priya Sanitation Worker",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "WORKER",
+    "departmentId": "SANITATION",
+    "isActive": true
+  },
+  {
+    "uid": "ba8dda5c-a131-4667-9b6f-fc93cac1cf36",
+    "email": "worker.drainage1@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Arun Drainage Worker",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "WORKER",
+    "departmentId": "DRAINAGE",
+    "isActive": true
+  },
+  {
+    "uid": "9bd81a19-571f-4494-a58e-0123dce7cc0a",
+    "email": "worker.water1@civicloop.local",
+    "createdAt": "2026-12-03T16:50:17.388Z",
+    "fullName": "Neha Water Worker",
+    "passwordHash": "$2a$10$HAJsATj6A.tR.01xcRfY9.MpbLgy4JAutujc1jyVRa7rOPhlW7Vze",
+    "role": "WORKER",
+    "departmentId": "WATER_MANAGEMENT",
+    "isActive": true
+  }
+]

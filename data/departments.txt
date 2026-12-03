@@ -1,0 +1,22 @@
+[
+  {
+    "code": "SANITATION",
+    "name": "Sanitation",
+    "isActive": true
+  },
+  {
+    "code": "ROAD_INFRASTRUCTURE",
+    "name": "Road Infrastructure",
+    "isActive": true
+  },
+  {
+    "code": "DRAINAGE",
+    "name": "Drainage",
+    "isActive": true
+  },
+  {
+    "code": "WATER_MANAGEMENT",
+    "name": "Water Management",
+    "isActive": true
+  }
+]

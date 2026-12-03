@@ -1,0 +1,47 @@
+[
+  {
+    "eventId": "seed-event-submitted",
+    "complaintId": "seed-complaint-01",
+    "type": "COMPLAINT_SUBMITTED",
+    "actorId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "actorRole": "CITIZEN",
+    "message": "Complaint submitted by citizen.",
+    "createdAt": "2026-12-03T16:50:17.387Z"
+  },
+  {
+    "eventId": "seed-event-submitted",
+    "complaintId": "seed-complaint-02",
+    "type": "COMPLAINT_SUBMITTED",
+    "actorId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "actorRole": "CITIZEN",
+    "message": "Complaint submitted by citizen.",
+    "createdAt": "2026-12-03T16:50:17.387Z"
+  },
+  {
+    "eventId": "seed-event-submitted",
+    "complaintId": "seed-complaint-03",
+    "type": "COMPLAINT_SUBMITTED",
+    "actorId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "actorRole": "CITIZEN",
+    "message": "Complaint submitted by citizen.",
+    "createdAt": "2026-12-03T16:50:17.387Z"
+  },
+  {
+    "eventId": "seed-event-submitted",
+    "complaintId": "seed-complaint-04",
+    "type": "COMPLAINT_SUBMITTED",
+    "actorId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "actorRole": "CITIZEN",
+    "message": "Complaint submitted by citizen.",
+    "createdAt": "2026-12-03T16:50:17.387Z"
+  },
+  {
+    "eventId": "seed-event-submitted",
+    "complaintId": "seed-complaint-05",
+    "type": "COMPLAINT_SUBMITTED",
+    "actorId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "actorRole": "CITIZEN",
+    "message": "Complaint submitted by citizen.",
+    "createdAt": "2026-12-03T16:50:17.387Z"
+  }
+]

@@ -1,0 +1,132 @@
+[
+  {
+    "complaintId": "seed-complaint-01",
+    "citizenId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "title": "Large pothole near main bus stop",
+    "description": "Deep pothole on the left lane near the central bus stop causing traffic slowdowns and water accumulation.",
+    "category": "ROAD_DAMAGE",
+    "departmentId": "ROAD_INFRASTRUCTURE",
+    "status": "SUBMITTED",
+    "location": {
+      "latitude": 11.0168,
+      "longitude": 76.9558,
+      "addressDescription": "Opposite Central Bus Stand main entrance"
+    },
+    "originalImagePaths": [
+      "complaints/seed-complaint-01/original/96f89351-fe1a-4696-a8b5-ea12d5e4dbdd/seed-photo-1.png"
+    ],
+    "assignedWorkerId": null,
+    "assignedBy": null,
+    "assignedAt": null,
+    "workerInstructions": null,
+    "latestWorkUpdateId": null,
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "updatedAt": "2026-12-03T16:50:17.387Z",
+    "resolvedAt": null
+  },
+  {
+    "complaintId": "seed-complaint-02",
+    "citizenId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "title": "Overflowing garbage bin on Market Road",
+    "description": "Public waste bin has not been cleared for two days and waste is spilling onto the footpath.",
+    "category": "GARBAGE",
+    "departmentId": "SANITATION",
+    "status": "ASSIGNED",
+    "location": {
+      "latitude": 11.0192,
+      "longitude": 76.9605,
+      "addressDescription": "Near Market Road vegetable stalls"
+    },
+    "originalImagePaths": [
+      "complaints/seed-complaint-02/original/96f89351-fe1a-4696-a8b5-ea12d5e4dbdd/seed-photo-1.png"
+    ],
+    "assignedWorkerId": "4d30e21e-b126-4306-a720-c7f1ae7bdff3",
+    "assignedBy": "c780a4d9-e93e-4949-ade1-c9097688ed9f",
+    "assignedAt": "2026-12-03T16:50:17.387Z",
+    "workerInstructions": "Clear the bin and sanitize the surrounding pavement.",
+    "latestWorkUpdateId": null,
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "updatedAt": "2026-12-03T16:50:17.387Z",
+    "resolvedAt": null
+  },
+  {
+    "complaintId": "seed-complaint-03",
+    "citizenId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "title": "Blocked storm drain at 3rd Cross",
+    "description": "Stormwater drain grate is clogged with silt and plastic debris, causing standing water along the curb.",
+    "category": "DRAINAGE",
+    "departmentId": "DRAINAGE",
+    "status": "IN_PROGRESS",
+    "location": {
+      "latitude": 11.0145,
+      "longitude": 76.9512,
+      "addressDescription": "3rd Cross Street corner near pharmacy"
+    },
+    "originalImagePaths": [
+      "complaints/seed-complaint-03/original/96f89351-fe1a-4696-a8b5-ea12d5e4dbdd/seed-photo-1.png"
+    ],
+    "assignedWorkerId": "ba8dda5c-a131-4667-9b6f-fc93cac1cf36",
+    "assignedBy": "005242ac-45a3-4be2-b035-4e7932dcd5b5",
+    "assignedAt": "2026-12-03T16:50:17.387Z",
+    "workerInstructions": "Remove debris and flush the drain outlet.",
+    "latestWorkUpdateId": null,
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "updatedAt": "2026-12-03T16:50:17.387Z",
+    "resolvedAt": null
+  },
+  {
+    "complaintId": "seed-complaint-04",
+    "citizenId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "title": "Water pipe leakage near school gate",
+    "description": "Continuous clean water leakage from a roadside supply joint next to the primary school gate.",
+    "category": "WATER_LEAKAGE",
+    "departmentId": "WATER_MANAGEMENT",
+    "status": "REWORK_REQUIRED",
+    "location": {
+      "latitude": 11.021,
+      "longitude": 76.953,
+      "addressDescription": "Government Primary School main gate"
+    },
+    "originalImagePaths": [
+      "complaints/seed-complaint-04/original/96f89351-fe1a-4696-a8b5-ea12d5e4dbdd/seed-photo-1.png"
+    ],
+    "assignedWorkerId": "9bd81a19-571f-4494-a58e-0123dce7cc0a",
+    "assignedBy": "4bce7382-dab4-45ff-93fa-1148d5911243",
+    "assignedAt": "2026-12-03T16:50:17.387Z",
+    "workerInstructions": "Replace damaged coupling and verify pressure.",
+    "latestWorkUpdateId": "seed-update-01",
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "updatedAt": "2026-12-03T16:50:17.387Z",
+    "resolvedAt": null
+  },
+  {
+    "complaintId": "seed-complaint-05",
+    "citizenId": "96f89351-fe1a-4696-a8b5-ea12d5e4dbdd",
+    "title": "Damaged speed breaker on Lake View Road",
+    "description": "Broken concrete speed breaker leaving exposed sharp edges across the northbound lane.",
+    "category": "ROAD_DAMAGE",
+    "departmentId": "ROAD_INFRASTRUCTURE",
+    "status": "RESOLVED",
+    "location": {
+      "latitude": 11.012,
+      "longitude": 76.962,
+      "addressDescription": "Lake View Road near East Park"
+    },
+    "originalImagePaths": [
+      "complaints/seed-complaint-05/original/96f89351-fe1a-4696-a8b5-ea12d5e4dbdd/seed-photo-1.png"
+    ],
+    "assignedWorkerId": "095a682d-d807-4edf-8706-5b854d203eac",
+    "assignedBy": "44271573-5b70-40b6-bb39-923443087fcf",
+    "assignedAt": "2026-12-03T16:50:17.387Z",
+    "workerInstructions": "Rebuild the damaged section and paint warning stripes.",
+    "latestWorkUpdateId": "seed-update-01",
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "updatedAt": "2026-12-03T16:50:17.387Z",
+    "resolvedAt": "2026-12-03T16:50:17.387Z"
+  }
+]

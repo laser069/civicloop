@@ -1,0 +1,34 @@
+[
+  {
+    "workUpdateId": "seed-update-01",
+    "complaintId": "seed-complaint-04",
+    "workerId": "9bd81a19-571f-4494-a58e-0123dce7cc0a",
+    "description": "Tightened the pipe joint and cleared standing water around the valve.",
+    "status": "REWORK_REQUESTED",
+    "imagePaths": [
+      "complaints/seed-complaint-04/workUpdates/seed-update-01/9bd81a19-571f-4494-a58e-0123dce7cc0a/seed-completion-1.png"
+    ],
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "reviewedAt": "2026-12-03T16:50:17.387Z",
+    "reviewedBy": "4bce7382-dab4-45ff-93fa-1148d5911243",
+    "reviewDecision": "REWORK_REQUESTED",
+    "reviewReason": "Minor seepage is still visible in the photo. Please replace the rubber gasket and upload a dry-joint photo."
+  },
+  {
+    "workUpdateId": "seed-update-01",
+    "complaintId": "seed-complaint-05",
+    "workerId": "095a682d-d807-4edf-8706-5b854d203eac",
+    "description": "Resurfaced the damaged speed breaker with fresh asphalt and repainted reflective stripes.",
+    "status": "APPROVED",
+    "imagePaths": [
+      "complaints/seed-complaint-05/workUpdates/seed-update-01/095a682d-d807-4edf-8706-5b854d203eac/seed-completion-1.png"
+    ],
+    "createdAt": "2026-12-03T16:50:17.387Z",
+    "submittedAt": "2026-12-03T16:50:17.387Z",
+    "reviewedAt": "2026-12-03T16:50:17.387Z",
+    "reviewedBy": "44271573-5b70-40b6-bb39-923443087fcf",
+    "reviewDecision": "APPROVED",
+    "reviewReason": null
+  }
+]
